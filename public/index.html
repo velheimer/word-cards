@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Cards</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🃏</text></svg>">
+<style>
+  :root {
+    --bg: #f6f5f1; --surface: #ffffff; --text: #1d1d1b; --muted: #6b6a65;
+    --line: #e3e1da; --accent: #2f5bd3; --accent-soft: #e8eefc; --danger: #c0392b;
+    --dot-off: #dcdad2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151514; --surface: #1f1f1d; --text: #ecebe6; --muted: #9b9a93;
+      --line: #33332f; --accent: #7d9bf0; --accent-soft: #232b40; --danger: #e57366; --dot-off: #3a3a36; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  .count { color: var(--muted); font-size: .9rem; }
+  form.add { display: flex; gap: 8px; margin: 20px 0 8px; }
+  input[type=text], input[type=password] { flex: 1; min-width: 0; padding: 12px 14px; font: inherit;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 12px 18px; cursor: pointer;
+    background: var(--accent); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .55; cursor: progress; }
+  button.ghost { background: transparent; color: var(--muted); padding: 6px 8px; font-weight: 500; }
+  button.ghost:hover { color: var(--text); }
+  .status { min-height: 1.5em; color: var(--muted); font-size: .9rem; }
+  .status.error { color: var(--danger); }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin: 8px 0 16px; flex-wrap: wrap; }
+  .toolbar input { max-width: 260px; padding: 8px 12px; }
+  .toolbar label { color: var(--muted); font-size: .9rem; display: flex; gap: 6px; align-items: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .emoji { font-size: 2rem; line-height: 1; }
+  .word { font-size: 1.5rem; font-weight: 700; margin: 8px 0 0; word-break: break-word; }
+  .meta { color: var(--muted); font-size: .9rem; }
+  .freq { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: .85rem; }
+  .dots { display: flex; gap: 3px; }
+  .dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--dot-off); }
+  .dots span.on { background: var(--accent); }
+  .badge { background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 1px 7px; font-weight: 600; font-size: .8rem; }
+  .back { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .back h3 { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
+  .back h3:first-child { margin-top: 0; }
+  .back p { margin: 0 0 4px; }
+  .back ul { margin: 0; padding-left: 18px; }
+  .back li { margin-bottom: 6px; }
+  .ctx { color: var(--muted); font-size: .85rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips span { border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; font-size: .85rem; }
+  .reveal { margin-top: 12px; width: 100%; background: var(--accent-soft); color: var(--accent); }
+  .hidden { display: none !important; }
+  .login { max-width: 360px; margin: 18vh auto 0; display: grid; gap: 12px; }
+  .empty { color: var(--muted); text-align: center; padding: 48px 0; }
+</style>
+</head>
+<body>
+<main>
+  <form id="login" class="login hidden">
+    <h1>Word Cards</h1>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button>Unlock</button>
+    <div id="login-status" class="status"></div>
+  </form>
+
+  <div id="app" class="hidden">
+    <header>
+      <h1>Word Cards <span id="count" class="count"></span></h1>
+      <button id="logout" class="ghost" type="button">Lock</button>
+    </header>
+    <form id="add" class="add">
+      <input id="word" type="text" placeholder="Type a word or phrase, e.g. “reluctant”" maxlength="80" autocomplete="off" autocapitalize="off" required>
+      <button id="add-btn">Make card</button>
+    </form>
+    <div id="status" class="status"></div>
+    <div class="toolbar">
+      <input id="filter" type="text" placeholder="Filter…">
+      <label><input id="quiz" type="checkbox"> Quiz mode (hide details)</label>
+    </div>
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty hidden">No cards yet. Add your first word above.</div>
+  </div>
+</main>
+
+<script>
+const LEVELS = ["rare", "uncommon", "moderate", "common", "very common"];
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+};
+let token = store.get("wc-token");
+let cards = [];
+const $ = (id) => document.getElementById(id);
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...opts.headers },
+  });
+  if (res.status === 401) { showLogin("Wrong password."); throw new Error("Unauthorized"); }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);
+  return body;
+}
+
+function showLogin(msg = "") {
+  token = null; store.set("wc-token", null);
+  $("app").classList.add("hidden"); $("login").classList.remove("hidden");
+  $("login-status").textContent = msg; $("login-status").className = "status" + (msg ? " error" : "");
+  $("password").focus();
+}
+
+async function showApp() {
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  cards = await api("/api/cards");
+  render();
+  $("word").focus();
+}
+
+function setStatus(msg, isError = false) {
+  $("status").textContent = msg; $("status").className = "status" + (isError ? " error" : "");
+}
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v; else if (k.startsWith("on")) node.addEventListener(k.slice(2), v); else node.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null) node.append(c);
+  return node;
+}
+
+function cardNode(c) {
+  const lvl = LEVELS.indexOf(c.frequency.level) + 1;
+  const back = el("div", { class: "back" },
+    el("h3", {}, "Meaning"), el("p", {}, c.definition),
+    el("h3", {}, "Frequency"), el("p", {}, c.frequency.note),
+    el("h3", {}, "Image"), el("p", {}, c.image.core), el("p", { class: "ctx" }, c.image.nuance),
+    el("h3", {}, "Examples"),
+    el("ul", {}, c.examples.map((e) => el("li", {}, e.sentence, " ", el("span", { class: "ctx" }, `— ${e.context}`)))),
+    c.collocations?.length ? [el("h3", {}, "Collocations"), el("div", { class: "chips" }, c.collocations.map((x) => el("span", {}, x)))] : null,
+    c.synonyms?.length ? [el("h3", {}, "Synonyms"), el("div", { class: "chips" }, c.synonyms.map((x) => el("span", {}, x)))] : null,
+  );
+  const quiz = $("quiz").checked;
+  if (quiz) back.classList.add("hidden");
+  const reveal = el("button", { class: "reveal" + (quiz ? "" : " hidden"), type: "button",
+    onclick: () => { back.classList.toggle("hidden"); reveal.textContent = back.classList.contains("hidden") ? "Show details" : "Hide details"; } },
+    "Show details");
+
+  return el("article", { class: "card" },
+    el("div", { class: "top" },
+      el("div", { class: "emoji" }, c.image.emoji),
+      el("button", { class: "ghost", type: "button", title: "Delete", onclick: () => remove(c) }, "✕")),
+    el("div", { class: "word" }, c.word),
+    el("div", { class: "meta" }, `${c.pronunciation} · ${c.part_of_speech}`),
+    el("div", { class: "freq" },
+      el("div", { class: "dots", title: c.frequency.level }, LEVELS.map((_, i) => el("span", { class: i < lvl ? "on" : "" }))),
+      el("span", {}, c.frequency.level), el("span", { class: "badge" }, c.frequency.cefr)),
+    reveal, back);
+}
+
+function render() {
+  const q = $("filter").value.trim().toLowerCase();
+  const shown = cards.filter((c) => !q || c.word.toLowerCase().includes(q) || c.definition.toLowerCase().includes(q));
+  $("grid").replaceChildren(...shown.map(cardNode));
+  $("count").textContent = cards.length ? `(${cards.length})` : "";
+  $("empty").classList.toggle("hidden", cards.length > 0);
+}
+
+async function remove(c) {
+  if (!confirm(`Delete “${c.word}”?`)) return;
+  await api(`/api/cards/${c.id}`, { method: "DELETE" });
+  cards = cards.filter((x) => x.id !== c.id);
+  render();
+}
+
+$("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  token = $("password").value;
+  try { await showApp(); store.set("wc-token", token); $("password").value = ""; } catch {}
+});
+
+$("logout").addEventListener("click", () => showLogin());
+
+$("add").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const word = $("word").value.trim();
+  if (!word) return;
+  $("add-btn").disabled = true;
+  setStatus(`Asking Claude about “${word}”…`);
+  try {
+    const card = await api("/api/cards", { method: "POST", body: JSON.stringify({ word }) });
+    cards = [card, ...cards.filter((c) => c.id !== card.id)];
+    render();
+    $("word").value = "";
+    setStatus(card.existing ? `“${card.word}” is already in your deck.` : `Added “${card.word}”.`);
+  } catch (err) {
+    if (err.message !== "Unauthorized") setStatus(err.message, true);
+  } finally {
+    $("add-btn").disabled = false;
+    $("word").focus();
+  }
+});
+
+$("filter").addEventListener("input", render);
+$("quiz").addEventListener("change", () => { store.set("wc-quiz", $("quiz").checked ? "1" : null); render(); });
+$("quiz").checked = store.get("wc-quiz") === "1";
+
+token ? showApp().catch(() => {}) : showLogin();
+</script>
+</body>
+</html>
