@@ -14,7 +14,7 @@
 | ホスティング / API | Cloudflare Workers (`src/index.ts`) |
 | フロントエンド | 静的 HTML (`public/index.html`)、Workers Static Assets で配信 |
 | データ保存 | Cloudflare D1 (SQLite) |
-| カード生成 | Claude API (`claude-opus-5-5`、構造化出力) (`src/generate.ts`) |
+| カード生成 | Claude API (`claude-haiku-5-5`、構造化出力) (`src/generate.ts`) |
 | アクセス制限 | `APP_PASSWORD` によるパスワード認証 |
 
 ## セットアップ
