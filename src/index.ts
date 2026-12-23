@@ -15,6 +15,7 @@ interface CardRow {
   word: string;
   data: string;
   created_at: string;
+  learned: number;
   image_version: number | null;
 }
 
@@ -27,6 +28,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 const toCard = (row: CardRow) => ({
   id: row.id,
   created_at: row.created_at,
+  learned: row.learned === 1,
   image_version: row.image_version,
   ...(JSON.parse(row.data) as Card),
 });
@@ -134,6 +136,15 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
   }
 
   const match = pathname.match(/^\/api\/cards\/(\d+)$/);
+  if (match && method === "PATCH") {
+    const body = await request.json<{ learned?: unknown } | null>().catch(() => null);
+    if (typeof body?.learned !== "boolean") return json({ error: "learned must be true or false." }, 400);
+    const row = await env.DB.prepare("UPDATE cards SET learned = ? WHERE id = ? RETURNING learned")
+      .bind(body.learned ? 1 : 0, Number(match[1]))
+      .first<{ learned: number }>();
+    return row ? json({ learned: row.learned === 1 }) : json({ error: "Not found" }, 404);
+  }
+
   if (match && method === "DELETE") {
     await env.DB.prepare("DELETE FROM cards WHERE id = ?").bind(Number(match[1])).run();
     return json({ ok: true });
