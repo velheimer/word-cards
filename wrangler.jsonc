@@ -13,8 +13,7 @@
     {
       "binding": "DB",
       "database_name": "word-cards",
-      // Replace with the id printed by `npx wrangler d1 create word-cards`
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "database_id": "1281c514-6461-4a92-a503-79d587a6e17d",
       "migrations_dir": "migrations"
     }
   ]
