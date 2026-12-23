@@ -5,6 +5,7 @@
 - **Frequency** — 使用頻度（5段階 + CEFR レベル + どんな場面で使われるか）
 - **Image** — 単語のコアイメージ（絵文字・中心となるイメージ・類義語とのニュアンスの違い）
 - **Examples** — 例文 3 つ（場面つき）
+- **Picture** — 単語の場面を描いたイラスト（カードの表示後に自動で追加、描き直し可能）
 - 発音記号・品詞・定義・コロケーション・類義語
 
 ## 構成
@@ -15,6 +16,7 @@
 | フロントエンド | 静的 HTML (`public/index.html`)、Workers Static Assets で配信 |
 | データ保存 | Cloudflare D1 (SQLite) |
 | カード生成 | Claude API (`claude-haiku-5-5`、構造化出力) (`src/generate.ts`) |
+| イラスト | Claude が場面を考え、Workers AI (`flux-1-schnell`) が描画 (`src/image.ts`)。D1 に保存 |
 | アクセス制限 | `APP_PASSWORD` によるパスワード認証 |
 
 ## セットアップ
@@ -54,7 +56,9 @@ npm run dev                      # http://localhost:8787
 |---|---|---|
 | `GET` | `/api/cards` | カード一覧 |
 | `POST` | `/api/cards` | `{"word": "..."}` でカード生成。既存ならそのカードを返す（`"replace": true` で再生成） |
-| `DELETE` | `/api/cards/:id` | カード削除 |
+| `DELETE` | `/api/cards/:id` | カード削除（イラストも削除） |
+| `POST` | `/api/cards/:id/image` | イラストを生成（既にあれば描き直し） |
+| `GET` | `/api/cards/:id/image` | イラスト（JPEG） |
 
 ## メモ
 

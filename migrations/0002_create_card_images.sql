@@ -1,0 +1,6 @@
+CREATE TABLE card_images (
+  card_id INTEGER PRIMARY KEY REFERENCES cards(id) ON DELETE CASCADE,
+  version INTEGER NOT NULL,
+  scene TEXT NOT NULL,
+  data BLOB NOT NULL
+);

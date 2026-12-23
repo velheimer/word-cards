@@ -9,6 +9,8 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
+  // Draws the card pictures. There is no local version, so `npm run dev` uses your account's quota too.
+  "ai": { "binding": "AI", "remote": true },
   "d1_databases": [
     {
       "binding": "DB",

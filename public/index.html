@@ -39,6 +39,11 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
   .card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .picture { margin-top: 12px; }
+  .picture .frame { width: 100%; aspect-ratio: 1; border-radius: 10px; background: var(--accent-soft); color: var(--muted);
+    display: grid; place-items: center; overflow: hidden; }
+  .picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .picture button { font-size: .85rem; }
   .emoji { font-size: 2rem; line-height: 1; }
   .word { font-size: 1.5rem; font-weight: 700; margin: 8px 0 0; word-break: break-word; }
   .meta { color: var(--muted); font-size: .9rem; }
@@ -138,6 +143,81 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+const drawing = new Set(); // ids of cards whose picture is being drawn
+const pictureUrls = new Map(); // card id -> { version, url }
+
+function forgetPicture(id) {
+  const old = pictureUrls.get(id);
+  if (old) URL.revokeObjectURL(old.url);
+  pictureUrls.delete(id);
+}
+
+// Pictures need the password header, so they are fetched here instead of through <img src>.
+async function loadPicture(c, frame) {
+  const version = c.image_version;
+  try {
+    if (pictureUrls.get(c.id)?.version !== version) {
+      const res = await fetch(`/api/cards/${c.id}/image?v=${version}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error();
+      const url = URL.createObjectURL(await res.blob());
+      forgetPicture(c.id);
+      pictureUrls.set(c.id, { version, url });
+    }
+    frame.replaceChildren(el("img", { src: pictureUrls.get(c.id).url, alt: `Illustration of “${c.word}”` }));
+  } catch { frame.textContent = "Could not load the picture."; }
+}
+
+// Loads each picture only when its card comes near the screen.
+const pictureLoads = new WeakMap();
+const observer = new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    observer.unobserve(target);
+    pictureLoads.get(target)?.();
+  }
+}, { rootMargin: "300px" });
+
+function pictureNode(c) {
+  const node = el("div", { class: "picture", "data-picture": c.id });
+  if (drawing.has(c.id)) {
+    node.append(el("div", { class: "frame" }, "Drawing…"));
+  } else if (c.image_version) {
+    const frame = el("div", { class: "frame" });
+    pictureLoads.set(frame, () => loadPicture(c, frame));
+    observer.observe(frame);
+    node.append(frame, el("button", { class: "ghost", type: "button", onclick: () => draw(c) }, "↻ Redraw"));
+  } else {
+    node.append(el("button", { class: "ghost", type: "button", onclick: () => draw(c) }, "🎨 Draw a picture"));
+  }
+  return node;
+}
+
+// Swaps only the picture, so a card opened in quiz mode stays open.
+function updatePicture(c) {
+  const old = document.querySelector(`[data-picture="${c.id}"]`);
+  if (!old) return;
+  const node = pictureNode(c);
+  node.classList.toggle("hidden", old.classList.contains("hidden"));
+  old.replaceWith(node);
+}
+
+async function draw(c) {
+  if (drawing.has(c.id)) return;
+  drawing.add(c.id);
+  updatePicture(c);
+  // Adding the same word again replaces its object in `cards`, so look the card up when the picture is done.
+  const current = () => cards.find((x) => x.id === c.id);
+  try {
+    const { image_version } = await api(`/api/cards/${c.id}/image`, { method: "POST" });
+    if (current()) current().image_version = image_version;
+  } catch (err) {
+    if (err.message !== "Unauthorized" && current()) setStatus(`No picture for “${c.word}”: ${err.message}`, true);
+  } finally {
+    drawing.delete(c.id);
+    if (current()) updatePicture(current());
+  }
+}
+
 function cardNode(c) {
   const lvl = LEVELS.indexOf(c.frequency.level) + 1;
   const back = el("div", { class: "back" },
@@ -150,12 +230,14 @@ function cardNode(c) {
     c.synonyms?.length ? [el("h3", {}, "Synonyms"), el("div", { class: "chips" }, c.synonyms.map((x) => el("span", {}, x)))] : null,
   );
   const quiz = $("quiz").checked;
-  if (quiz) back.classList.add("hidden");
+  // The picture gives the meaning away, so quiz mode hides it along with the details.
+  const picture = pictureNode(c);
+  if (quiz) { back.classList.add("hidden"); picture.classList.add("hidden"); }
   const reveal = el("button", { class: "reveal" + (quiz ? "" : " hidden"), type: "button",
-    onclick: () => { back.classList.toggle("hidden"); reveal.textContent = back.classList.contains("hidden") ? "Show details" : "Hide details"; } },
+    onclick: () => { back.classList.toggle("hidden"); article.querySelector(".picture").classList.toggle("hidden", back.classList.contains("hidden")); reveal.textContent = back.classList.contains("hidden") ? "Show details" : "Hide details"; } },
     "Show details");
 
-  return el("article", { class: "card" },
+  const article = el("article", { class: "card" },
     el("div", { class: "top" },
       el("div", { class: "emoji" }, c.image.emoji),
       el("button", { class: "ghost", type: "button", title: "Delete", onclick: () => remove(c) }, "✕")),
@@ -164,7 +246,8 @@ function cardNode(c) {
     el("div", { class: "freq" },
       el("div", { class: "dots", title: c.frequency.level }, LEVELS.map((_, i) => el("span", { class: i < lvl ? "on" : "" }))),
       el("span", {}, c.frequency.level), el("span", { class: "badge" }, c.frequency.cefr)),
-    reveal, back);
+    reveal, picture, back);
+  return article;
 }
 
 function render() {
@@ -179,6 +262,7 @@ async function remove(c) {
   if (!confirm(`Delete “${c.word}”?`)) return;
   await api(`/api/cards/${c.id}`, { method: "DELETE" });
   cards = cards.filter((x) => x.id !== c.id);
+  forgetPicture(c.id);
   render();
 }
 
@@ -202,6 +286,7 @@ $("add").addEventListener("submit", async (e) => {
     render();
     $("word").value = "";
     setStatus(card.existing ? `“${card.word}” is already in your deck.` : `Added “${card.word}”.`);
+    if (!card.image_version) draw(card); // not awaited: the card is usable while its picture is drawn
   } catch (err) {
     if (err.message !== "Unauthorized") setStatus(err.message, true);
   } finally {
