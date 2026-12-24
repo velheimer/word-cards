@@ -7,87 +7,103 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🃏</text></svg>">
 <style>
   :root {
+    color-scheme: light dark;
     --bg: #f6f5f1; --surface: #ffffff; --text: #1d1d1b; --muted: #6b6a65;
     --line: #e3e1da; --accent: #2f5bd3; --accent-soft: #e8eefc; --danger: #c0392b;
-    --dot-off: #dcdad2;
+    --dot-off: #dcdad2; --on-accent: #fff;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #151514; --surface: #1f1f1d; --text: #ecebe6; --muted: #9b9a93;
-      --line: #33332f; --accent: #7d9bf0; --accent-soft: #232b40; --danger: #e57366; --dot-off: #3a3a36; }
+      --line: #33332f; --accent: #7d9bf0; --accent-soft: #232b40; --danger: #e57366; --dot-off: #3a3a36; --on-accent: #151514; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
-  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  h1 { font-size: 1.5rem; margin: 0; }
-  .count { color: var(--muted); font-size: .9rem; }
-  form.add { display: flex; gap: 8px; margin: 20px 0 8px; }
-  input[type=text], input[type=password] { flex: 1; min-width: 0; padding: 12px 14px; font: inherit;
-    border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
-  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  h1 { font-size: 1.25rem; margin: 0; }
   button { font: inherit; border: 0; border-radius: 10px; padding: 12px 18px; cursor: pointer;
-    background: var(--accent); color: #fff; font-weight: 600; }
-  button:disabled { opacity: .55; cursor: progress; }
-  button.ghost { background: transparent; color: var(--muted); padding: 6px 8px; font-weight: 500; }
+    background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  button:disabled { opacity: .55; cursor: default; }
+  button.ghost { background: transparent; color: var(--muted); padding: 6px 8px; font-weight: 500; font-size: .9rem; }
   button.ghost:hover { color: var(--text); }
-  .status { min-height: 1.5em; color: var(--muted); font-size: .9rem; }
+  button.soft { background: var(--accent-soft); color: var(--accent); }
+  input[type=text], input[type=password], select { font: inherit; min-width: 0; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--text); }
+  input[type=text], input[type=password] { flex: 1; padding: 12px 14px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .badge { background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 1px 7px; font-weight: 600; font-size: .8rem; }
+  .status { color: var(--muted); font-size: .9rem; margin: 8px 0 0; }
+  .status:empty { display: none; }
   .status.error { color: var(--danger); }
-  .toolbar { display: flex; gap: 8px; align-items: center; margin: 8px 0 16px; flex-wrap: wrap; }
-  .toolbar input { max-width: 260px; padding: 8px 12px; }
-  .toolbar label { color: var(--muted); font-size: .9rem; display: flex; gap: 6px; align-items: center; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
-  .card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .picture { margin-top: 12px; }
-  .picture .frame { width: 100%; aspect-ratio: 1; border-radius: 10px; background: var(--accent-soft); color: var(--muted);
+
+  .add { display: flex; gap: 8px; margin-top: 16px; }
+  .filters { display: flex; gap: 8px; margin-top: 12px; }
+  .filters select { padding: 8px 10px; font-size: .9rem; }
+  .views { display: flex; margin-left: auto; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex: none; }
+  .views button { border-radius: 0; padding: 8px 12px; font-size: .9rem; font-weight: 500; background: var(--surface); color: var(--muted); }
+  .views button:focus-visible { outline-offset: -3px; }
+  .views button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 12px; }
+  .summary button { padding: 8px 16px; font-size: .9rem; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .level-title { grid-column: 1 / -1; font-size: 1rem; margin: 16px 0 0; }
+  .level-title:first-child { margin-top: 0; }
+  .open { display: block; width: 100%; padding: 0; background: none; color: var(--text); text-align: left; font-weight: 400; }
+  .name { font-weight: 600; word-break: break-word; }
+  .tile { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .tile:hover { border-color: var(--accent); }
+  .tile .open { flex: 1; border-radius: 0; }
+  .tile .open:focus-visible { outline-offset: -3px; }
+  .tile .name { display: block; padding: 10px 12px 0; font-size: 1.05rem; }
+  .tile .foot { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 10px; }
+  .grid.list { display: block; }
+  .list .level-title { margin: 24px 0 8px; }
+  .list .level-title:first-child { margin-top: 0; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .row .open { flex: 1; min-width: 0; }
+  .row .open:hover .name { color: var(--accent); }
+  .row .muted { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .learned { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: .85rem; cursor: pointer; }
+  .learned input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+
+  .frame { width: 100%; aspect-ratio: 1; background: var(--accent-soft); color: var(--muted); font-size: .9rem;
     display: grid; place-items: center; overflow: hidden; }
-  .picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .picture button { font-size: .85rem; }
-  .emoji { font-size: 2rem; line-height: 1; }
-  .word { font-size: 1.5rem; font-weight: 700; margin: 8px 0 0; word-break: break-word; }
-  .meta { color: var(--muted); font-size: .9rem; }
-  .freq { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: .85rem; }
+  .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .frame .emoji { font-size: 3rem; line-height: 1; }
+  .picture { margin-top: 12px; }
+  .picture .frame { border-radius: 10px; }
+
+  dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line);
+    border-radius: 16px; background: var(--surface); color: var(--text); }
+  dialog::backdrop { background: rgb(0 0 0 / .45); }
+  .card { padding: 18px; }
+  .card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .word { font-size: 1.5rem; font-weight: 700; word-break: break-word; }
+  .freq { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: .85rem; }
+  .freq .learned { margin-left: auto; }
   .dots { display: flex; gap: 3px; }
   .dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--dot-off); }
   .dots span.on { background: var(--accent); }
-  .badge { background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 1px 7px; font-weight: 600; font-size: .8rem; }
-  .back { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .back { margin-top: 16px; }
   .back h3 { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
-  .back h3:first-child { margin-top: 0; }
   .back p { margin: 0 0 4px; }
   .back ul { margin: 0; padding-left: 18px; }
   .back li { margin-bottom: 6px; }
   .ctx { color: var(--muted); font-size: .85rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips span { border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; font-size: .85rem; }
-  select { font: inherit; font-size: .9rem; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px;
-    background: var(--surface); color: var(--text); }
-  .levels, .views { display: flex; flex-wrap: wrap; gap: 6px; }
-  .levels { margin-bottom: 12px; }
-  .levels button, .views button { padding: 6px 12px; font-size: .9rem; background: var(--surface); color: var(--text); border: 1px solid var(--line); }
-  .levels button[aria-pressed=true], .views button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
-  #start-test { padding: 8px 14px; font-size: .9rem; margin-left: auto; }
-  .level-title { grid-column: 1 / -1; font-size: 1.1rem; margin: 12px 0 0; }
-  .grid.list { display: block; }
-  .list .level-title { margin: 20px 0 8px; }
-  .row { display: grid; grid-template-columns: auto minmax(110px, 190px) 40px minmax(0, 1fr); gap: 12px; align-items: center;
-    padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
-  .row .open { background: none; color: var(--text); padding: 4px 0; text-align: left; word-break: break-word; }
-  .row .open:hover { color: var(--accent); }
-  .row .badge { text-align: center; }
-  .row .def { color: var(--muted); font-size: .9rem; }
-  .row .card { grid-column: 1 / -1; width: 100%; max-width: 480px; }
-  @media (max-width: 560px) { .row .def { grid-column: 2 / -1; } .row { grid-template-columns: auto minmax(0, 1fr) 40px; } }
-  .learned { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: .9rem; cursor: pointer; }
-  .learned input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .card .manage { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
+
   .test { max-width: 480px; margin: 20px auto 0; }
-  .test .actions { display: flex; gap: 8px; margin-top: 16px; }
+  .test .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .test .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+  .test .actions { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0; background: var(--bg); }
   .test .actions button { flex: 1; }
-  .test .secondary { background: var(--accent-soft); color: var(--accent); }
-  .test .result { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  .reveal { margin-top: 12px; width: 100%; background: var(--accent-soft); color: var(--accent); }
-  .hidden { display: none !important; }
+  .test .result { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .login { max-width: 360px; margin: 18vh auto 0; display: grid; gap: 12px; }
   .empty { color: var(--muted); text-align: center; padding: 48px 0; }
 </style>
@@ -103,35 +119,36 @@
 
   <div id="app" class="hidden">
     <header>
-      <h1>Word Cards <span id="count" class="count"></span></h1>
+      <h1>Word Cards</h1>
       <button id="logout" class="ghost" type="button">Lock</button>
     </header>
+    <div id="status" class="status" role="status"></div>
     <div id="deck">
-    <form id="add" class="add">
-      <input id="word" type="text" placeholder="Type a word or phrase, e.g. “reluctant”" maxlength="80" autocomplete="off" autocapitalize="off" required>
-      <button id="add-btn">Make card</button>
-    </form>
-    <div id="status" class="status"></div>
-    <div class="toolbar">
-      <div id="views" class="views" role="group" aria-label="View">
-        <button type="button" data-view="cards">Cards</button>
-        <button type="button" data-view="list">List</button>
+      <form id="add" class="add">
+        <input id="word" type="text" placeholder="Find or add a word" aria-label="Find or add a word" maxlength="80" autocomplete="off" autocapitalize="off" required>
+        <button id="add-btn">Make card</button>
+      </form>
+      <div class="filters">
+        <select id="level" aria-label="Level"></select>
+        <select id="learned-filter" aria-label="Learned or not">
+          <option value="all">All words</option>
+          <option value="no">Not learned</option>
+          <option value="yes">Learned</option>
+        </select>
+        <div id="views" class="views" role="group" aria-label="View">
+          <button type="button" data-view="cards">Cards</button>
+          <button type="button" data-view="list">List</button>
+        </div>
       </div>
-      <input id="filter" type="text" placeholder="Filter…">
-      <select id="learned-filter" aria-label="Learned or not">
-        <option value="all">All words</option>
-        <option value="no">Not learned</option>
-        <option value="yes">Learned</option>
-      </select>
-      <label><input id="group" type="checkbox"> Group by level</label>
-      <label><input id="quiz" type="checkbox"> Quiz mode (hide details)</label>
-      <button id="start-test" type="button">Test</button>
+      <div class="summary">
+        <span id="count" class="muted"></span>
+        <button id="start-test" class="soft" type="button">Test</button>
+      </div>
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty hidden"></div>
     </div>
-    <div id="levels" class="levels" role="group" aria-label="CEFR level"></div>
-    <div id="grid" class="grid"></div>
-    <div id="empty" class="empty hidden">No cards yet. Add your first word above.</div>
-    </div>
-    <section id="test" class="test hidden" aria-live="polite"></section>
+    <section id="test" class="test hidden"></section>
+    <dialog id="detail" aria-label="Card"></dialog>
   </div>
 </main>
 
@@ -145,7 +162,7 @@ const store = {
 };
 let token = store.get("wc-token");
 let cards = [];
-let level = "all";
+let level = store.get("wc-group") === "1" ? "group" : "all"; // "all", "group" (all, under level headings), or a CEFR level
 let view = store.get("wc-view") === "list" ? "list" : "cards";
 let test = null; // { ids, index, right: Set of ids } while a test is open
 const $ = (id) => document.getElementById(id);
@@ -163,6 +180,7 @@ async function api(path, opts = {}) {
 
 function showLogin(msg = "") {
   token = null; store.set("wc-token", null);
+  $("detail").close();
   $("app").classList.add("hidden"); $("login").classList.remove("hidden");
   $("login-status").textContent = msg; $("login-status").className = "status" + (msg ? " error" : "");
   $("password").focus();
@@ -176,7 +194,10 @@ async function showApp() {
 }
 
 function setStatus(msg, isError = false) {
-  $("status").textContent = msg; $("status").className = "status" + (isError ? " error" : "");
+  // An open card covers the page, so it has its own line for errors.
+  for (const line of [$("status"), isError && $("detail").querySelector(".status")]) {
+    if (line) { line.textContent = msg; line.className = "status" + (isError ? " error" : ""); }
+  }
 }
 
 function el(tag, attrs = {}, ...children) {
@@ -189,27 +210,34 @@ function el(tag, attrs = {}, ...children) {
 }
 
 const drawing = new Set(); // ids of cards whose picture is being drawn
-const pictureUrls = new Map(); // card id -> { version, url }
+const pictureUrls = new Map(); // card id -> { version, url: Promise }
 
 function forgetPicture(id) {
-  const old = pictureUrls.get(id);
-  if (old) URL.revokeObjectURL(old.url);
+  pictureUrls.get(id)?.url.then((url) => URL.revokeObjectURL(url), () => {});
   pictureUrls.delete(id);
 }
 
 // Pictures need the password header, so they are fetched here instead of through <img src>.
+async function fetchPicture(id, version) {
+  const res = await fetch(`/api/cards/${id}/image?v=${version}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error();
+  return URL.createObjectURL(await res.blob());
+}
+
+// A tile and the open card share one download.
 async function loadPicture(c, frame) {
   const version = c.image_version;
+  if (pictureUrls.get(c.id)?.version !== version) {
+    forgetPicture(c.id);
+    pictureUrls.set(c.id, { version, url: fetchPicture(c.id, version) });
+  }
+  const entry = pictureUrls.get(c.id);
   try {
-    if (pictureUrls.get(c.id)?.version !== version) {
-      const res = await fetch(`/api/cards/${c.id}/image?v=${version}`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!res.ok) throw new Error();
-      const url = URL.createObjectURL(await res.blob());
-      forgetPicture(c.id);
-      pictureUrls.set(c.id, { version, url });
-    }
-    frame.replaceChildren(el("img", { src: pictureUrls.get(c.id).url, alt: `Illustration of “${c.word}”` }));
-  } catch { frame.textContent = "Could not load the picture."; }
+    frame.replaceChildren(el("img", { src: await entry.url, alt: `Illustration of “${c.word}”` }));
+  } catch {
+    if (pictureUrls.get(c.id) === entry) pictureUrls.delete(c.id); // try again next time
+    frame.textContent = "Could not load the picture.";
+  }
 }
 
 // Loads each picture only when its card comes near the screen.
@@ -222,28 +250,31 @@ const observer = new IntersectionObserver((entries) => {
   }
 }, { rootMargin: "300px" });
 
-function pictureNode(c) {
-  const node = el("div", { class: "picture", "data-picture": c.id });
-  if (drawing.has(c.id)) {
-    node.append(el("div", { class: "frame" }, "Drawing…"));
-  } else if (c.image_version) {
-    const frame = el("div", { class: "frame" });
+function frameNode(c) {
+  const frame = el("span", { class: "frame" });
+  if (drawing.has(c.id)) frame.textContent = "Drawing…";
+  else if (c.image_version) {
     pictureLoads.set(frame, () => loadPicture(c, frame));
     observer.observe(frame);
-    node.append(frame, el("button", { class: "ghost", type: "button", onclick: () => draw(c) }, "↻ Redraw"));
-  } else {
-    node.append(el("button", { class: "ghost", type: "button", onclick: () => draw(c) }, "🎨 Draw a picture"));
-  }
-  return node;
+  } else frame.append(el("span", { class: "emoji" }, c.image.emoji));
+  return frame;
 }
 
-// Swaps only the picture, so a card opened in quiz mode stays open.
+/** The picture area of a card. It is redrawn in place wherever the card is on the page. */
+function pictureNode(c, tag = "div") {
+  return el(tag, { class: tag === "div" ? "picture" : "", "data-picture": c.id }, frameNode(c));
+}
+
+function drawButton(c) {
+  const button = el("button", { class: "ghost", type: "button", "data-draw": c.id, onclick: () => draw(c) },
+    c.image_version ? "↻ Redraw picture" : "🎨 Draw a picture");
+  button.disabled = drawing.has(c.id);
+  return button;
+}
+
 function updatePicture(c) {
-  const old = document.querySelector(`[data-picture="${c.id}"]`);
-  if (!old) return;
-  const node = pictureNode(c);
-  node.classList.toggle("hidden", old.classList.contains("hidden"));
-  old.replaceWith(node);
+  for (const old of document.querySelectorAll(`[data-picture="${c.id}"]`)) old.replaceChildren(frameNode(c));
+  for (const old of document.querySelectorAll(`[data-draw="${c.id}"]`)) old.replaceWith(drawButton(c));
 }
 
 async function draw(c) {
@@ -264,7 +295,7 @@ async function draw(c) {
 }
 
 function learnedNode(c, label = "Learned") {
-  const box = el("input", { type: "checkbox", "aria-label": `Learned “${c.word}”` });
+  const box = el("input", { type: "checkbox", "data-learned": c.id, "aria-label": `Learned “${c.word}”` });
   box.checked = c.learned;
   box.addEventListener("change", async () => {
     box.disabled = true;
@@ -272,13 +303,12 @@ function learnedNode(c, label = "Learned") {
       const { learned } = await api(`/api/cards/${c.id}`, { method: "PATCH", body: JSON.stringify({ learned: box.checked }) });
       // Adding the same word again may have replaced the object in `cards`.
       for (const x of [c, cards.find((x) => x.id === c.id)]) if (x) x.learned = learned;
-      // Redraw only if the card may have to leave the list, so that opened cards stay open.
-      if ($("learned-filter").value !== "all") render(); else renderCounts();
+      if ($("learned-filter").value !== "all") render(); else renderCounts(); // the card may have to leave the list
     } catch (err) {
       if (err.message !== "Unauthorized") setStatus(`Could not save “${c.word}”: ${err.message}`, true);
     } finally {
-      box.checked = c.learned;
       box.disabled = false;
+      for (const x of [box, ...document.querySelectorAll(`[data-learned="${c.id}"]`)]) x.checked = c.learned;
     }
   });
   return el("label", { class: "learned" }, box, label);
@@ -296,76 +326,79 @@ function detailsNode(c) {
   );
 }
 
-function cardNode(c, quiz = $("quiz").checked) {
-  const lvl = LEVELS.indexOf(c.frequency.level) + 1;
-  const back = detailsNode(c);
-  // The picture gives the meaning away, so quiz mode hides it along with the details.
-  const picture = pictureNode(c);
-  if (quiz) { back.classList.add("hidden"); picture.classList.add("hidden"); }
-  const reveal = el("button", { class: "reveal" + (quiz ? "" : " hidden"), type: "button",
-    onclick: () => { back.classList.toggle("hidden"); article.querySelector(".picture").classList.toggle("hidden", back.classList.contains("hidden")); reveal.textContent = back.classList.contains("hidden") ? "Show details" : "Hide details"; } },
-    "Show details");
+function wordNode(c) {
+  return el("div", {}, el("div", { class: "word" }, c.word), el("div", { class: "muted" }, `${c.pronunciation} · ${c.part_of_speech}`));
+}
 
-  const article = el("article", { class: "card" },
-    el("div", { class: "top" },
-      el("div", { class: "emoji" }, c.image.emoji),
-      el("button", { class: "ghost", type: "button", title: "Delete", onclick: () => remove(c) }, "✕")),
-    el("div", { class: "word" }, c.word),
-    el("div", { class: "meta" }, `${c.pronunciation} · ${c.part_of_speech}`),
+function openCard(c) {
+  const lvl = LEVELS.indexOf(c.frequency.level) + 1;
+  $("detail").replaceChildren(el("article", { class: "card" },
+    el("div", { class: "top" }, wordNode(c),
+      el("button", { class: "ghost", type: "button", "aria-label": "Close", onclick: () => $("detail").close() }, "✕")),
     el("div", { class: "freq" },
-      el("div", { class: "dots", title: c.frequency.level }, LEVELS.map((_, i) => el("span", { class: i < lvl ? "on" : "" }))),
-      el("span", {}, c.frequency.level), el("span", { class: "badge" }, c.frequency.cefr)),
-    learnedNode(c), reveal, picture, back);
-  return article;
+      el("div", { class: "dots" }, LEVELS.map((_, i) => el("span", { class: i < lvl ? "on" : "" }))),
+      el("span", {}, c.frequency.level), el("span", { class: "badge" }, c.frequency.cefr), learnedNode(c)),
+    el("div", { class: "status", role: "status" }), pictureNode(c), detailsNode(c),
+    el("div", { class: "manage" }, drawButton(c),
+      el("button", { class: "ghost", type: "button", onclick: () => remove(c) }, "Delete card"))));
+  if (!$("detail").open) $("detail").showModal();
+  $("detail").scrollTop = 0;
+}
+
+function tileNode(c) {
+  return el("article", { class: "tile" },
+    el("button", { class: "open", type: "button", onclick: () => openCard(c) }, pictureNode(c, "span"), el("span", { class: "name" }, c.word)),
+    el("div", { class: "foot" }, el("span", { class: "badge" }, c.frequency.cefr), learnedNode(c)));
 }
 
 function rowNode(c) {
-  const open = el("button", { class: "open", type: "button", "aria-expanded": "false", onclick: () => {
-    const card = row.querySelector(".card");
-    if (card) card.remove(); else row.append(cardNode(c, false));
-    open.setAttribute("aria-expanded", String(!card));
-  } }, c.word);
-  const row = el("div", { class: "row" }, learnedNode(c, ""), open,
-    el("span", { class: "badge" }, c.frequency.cefr),
-    el("span", { class: "def" }, $("quiz").checked ? "" : c.definition));
-  return row;
+  return el("div", { class: "row" }, learnedNode(c, ""),
+    el("button", { class: "open", type: "button", onclick: () => openCard(c) },
+      el("span", { class: "name" }, c.word), el("span", { class: "muted" }, c.definition)),
+    el("span", { class: "badge" }, c.frequency.cefr));
 }
+
+const words = (n) => `${n} ${n === 1 ? "word" : "words"}`;
 
 /** The cards that match every filter. Tests are drawn from these too. */
 function shownCards() {
-  const q = $("filter").value.trim().toLowerCase();
+  const q = $("word").value.trim().toLowerCase();
   const learned = $("learned-filter").value;
   return cards.filter((c) =>
     (!q || c.word.toLowerCase().includes(q) || c.definition.toLowerCase().includes(q)) &&
-    (level === "all" || c.frequency.cefr === level) &&
+    (!CEFR.includes(level) || c.frequency.cefr === level) &&
     (learned === "all" || c.learned === (learned === "yes")));
 }
 
 function renderCounts() {
-  $("count").textContent = cards.length ? `(${cards.filter((c) => c.learned).length} of ${cards.length} learned)` : "";
+  const shown = shownCards();
+  $("count").textContent = shown.length ? `${words(shown.length)} · ${shown.filter((c) => c.learned).length} learned` : "";
 }
 
 function render() {
-  renderCounts();
   if (test) return; // the deck is drawn again when the test closes
+  renderCounts();
   const shown = shownCards();
-  const node = view === "list" ? rowNode : (c) => cardNode(c);
+  const node = view === "list" ? rowNode : tileNode;
   $("grid").classList.toggle("list", view === "list");
-  $("grid").replaceChildren(...($("group").checked
+  $("grid").replaceChildren(...(level === "group"
     ? CEFR.flatMap((l) => {
         const group = shown.filter((c) => c.frequency.cefr === l);
-        return group.length ? [el("h2", { class: "level-title" }, `${l} (${group.length})`), ...group.map(node)] : [];
+        return group.length ? [el("h2", { class: "level-title" }, l), ...group.map(node)] : [];
       })
     : shown.map(node)));
-  $("levels").replaceChildren(...["all", ...CEFR].map((l) => {
-    const n = l === "all" ? cards.length : cards.filter((c) => c.frequency.cefr === l).length;
-    return el("button", { type: "button", "data-level": l, "aria-pressed": String(l === level),
-      onclick: () => { level = l; render(); $("levels").querySelector(`[data-level="${l}"]`).focus(); } }, `${l === "all" ? "All" : l} (${n})`);
+  const option = (value, label) => el("option", { value }, label);
+  $("level").replaceChildren(option("all", "All levels"), option("group", "Group by level"), ...CEFR.flatMap((l) => {
+    const n = cards.filter((c) => c.frequency.cefr === l).length;
+    return n || l === level ? [option(l, `${l} (${n})`)] : [];
   }));
+  $("level").value = level;
   for (const b of $("views").children) b.setAttribute("aria-pressed", String(b.dataset.view === view));
-  $("start-test").disabled = !shown.length;
-  $("start-test").textContent = `Test (${Math.min(TEST_SIZE, shown.length)} random)`;
-  $("empty").textContent = cards.length ? "No cards match these filters." : "No cards yet. Add your first word above.";
+  $("start-test").classList.toggle("hidden", !shown.length);
+  $("start-test").textContent = `Test ${words(Math.min(TEST_SIZE, shown.length))}`;
+  const typed = $("word").value.trim();
+  $("empty").textContent = typed ? `No match for “${typed}”. Press “Make card” to add it.`
+    : cards.length ? "No cards match these filters." : "No cards yet. Add your first word above.";
   $("empty").classList.toggle("hidden", shown.length > 0);
 }
 
@@ -377,7 +410,6 @@ function startTest(ids) {
   }
   test = { ids: ids.slice(0, TEST_SIZE), index: 0, right: new Set() };
   setStatus("");
-  $("grid").replaceChildren(); // each picture may be on the page only once
   $("deck").classList.add("hidden"); $("test").classList.remove("hidden");
   renderTest();
 }
@@ -396,30 +428,29 @@ function renderTest() {
   if (index === ids.length) {
     const missed = ids.filter((id) => !right.has(id));
     $("test").replaceChildren(
-      el("div", { class: "top" }, el("h2", {}, `${right.size} of ${ids.length} correct`)),
+      el("h2", {}, `${right.size} of ${ids.length} correct`),
       ...ids.map(byId).map((c) => el("div", { class: "result" }, `${right.has(c.id) ? "✓" : "✗"} ${c.word}`, learnedNode(c))),
       el("div", { class: "actions" },
         missed.length ? el("button", { type: "button", onclick: () => startTest(missed) }, `Retry ${missed.length} missed`) : null,
-        el("button", { class: "secondary", type: "button", onclick: closeTest }, "Back to cards")));
+        el("button", { class: "soft", type: "button", onclick: closeTest }, "Back to cards")));
     $("test").querySelector(".actions button").focus();
     return;
   }
   const c = byId(ids[index]);
   const answer = (ok) => { if (ok) right.add(c.id); test.index++; renderTest(); };
   const actions = el("div", { class: "actions" });
-  const card = el("article", { class: "card" },
-    el("div", { class: "word" }, c.word),
-    el("div", { class: "meta" }, `${c.pronunciation} · ${c.part_of_speech}`), actions);
+  const card = el("article", { class: "card" }, wordNode(c));
   const show = el("button", { type: "button", onclick: () => {
     actions.replaceChildren(
-      el("button", { class: "secondary", type: "button", onclick: () => answer(false) }, "Didn't know"),
+      el("button", { class: "soft", type: "button", onclick: () => answer(false) }, "Didn't know"),
       el("button", { type: "button", onclick: () => answer(true) }, "Knew it"));
     card.append(pictureNode(c), detailsNode(c));
     actions.lastChild.focus();
   } }, "Show answer");
   actions.append(show);
   $("test").replaceChildren(
-    el("div", { class: "toolbar" }, el("span", { class: "meta" }, `${index + 1} / ${ids.length}`), close("End test")), card);
+    el("div", { class: "bar" }, el("span", { class: "muted" }, `${index + 1} / ${ids.length}`), close("End test")), card, actions);
+  scrollTo(0, 0);
   show.focus();
 }
 
@@ -428,6 +459,7 @@ async function remove(c) {
   await api(`/api/cards/${c.id}`, { method: "DELETE" });
   cards = cards.filter((x) => x.id !== c.id);
   forgetPicture(c.id);
+  $("detail").close();
   render();
 }
 
@@ -443,29 +475,35 @@ $("add").addEventListener("submit", async (e) => {
   e.preventDefault();
   const word = $("word").value.trim();
   if (!word) return;
+  const known = cards.find((c) => c.word.toLowerCase() === word.toLowerCase());
+  if (known) { setStatus(""); openCard(known); return; }
   $("add-btn").disabled = true;
-  setStatus(`Asking Claude about “${word}”…`);
+  setStatus(`Making a card for “${word}”…`);
   try {
     const card = await api("/api/cards", { method: "POST", body: JSON.stringify({ word }) });
     cards = [card, ...cards.filter((c) => c.id !== card.id)];
+    if ($("word").value.trim() === word) $("word").value = "";
     // Do not let the filters hide the card that was just added.
-    if (!shownCards().includes(card)) { level = "all"; $("filter").value = ""; $("learned-filter").value = "all"; }
+    if (!$("word").value && !shownCards().includes(card)) { level = "all"; $("learned-filter").value = "all"; }
     render();
-    $("word").value = "";
     setStatus(card.existing ? `“${card.word}” is already in your deck.` : `Added “${card.word}”.`);
+    if (!test && !$("detail").open) openCard(card);
     if (!card.image_version) draw(card); // not awaited: the card is usable while its picture is drawn
   } catch (err) {
     if (err.message !== "Unauthorized") setStatus(err.message, true);
   } finally {
     $("add-btn").disabled = false;
-    $("word").focus();
   }
 });
 
-$("filter").addEventListener("input", render);
+$("word").addEventListener("input", render);
+$("detail").addEventListener("click", (e) => { if (e.target === $("detail")) $("detail").close(); }); // the backdrop
+$("level").addEventListener("change", () => {
+  level = $("level").value;
+  store.set("wc-group", level === "group" ? "1" : null);
+  render();
+});
 $("learned-filter").addEventListener("change", render);
-$("group").addEventListener("change", () => { store.set("wc-group", $("group").checked ? "1" : null); render(); });
-$("group").checked = store.get("wc-group") === "1";
 $("views").addEventListener("click", (e) => {
   if (!e.target.dataset.view) return;
   view = e.target.dataset.view;
@@ -473,8 +511,6 @@ $("views").addEventListener("click", (e) => {
   render();
 });
 $("start-test").addEventListener("click", () => startTest(shownCards().map((c) => c.id)));
-$("quiz").addEventListener("change", () => { store.set("wc-quiz", $("quiz").checked ? "1" : null); render(); });
-$("quiz").checked = store.get("wc-quiz") === "1";
 
 token ? showApp().catch(() => {}) : showLogin();
 </script>
