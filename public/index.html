@@ -61,6 +61,31 @@
   .ctx { color: var(--muted); font-size: .85rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips span { border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; font-size: .85rem; }
+  select { font: inherit; font-size: .9rem; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--text); }
+  .levels, .views { display: flex; flex-wrap: wrap; gap: 6px; }
+  .levels { margin-bottom: 12px; }
+  .levels button, .views button { padding: 6px 12px; font-size: .9rem; background: var(--surface); color: var(--text); border: 1px solid var(--line); }
+  .levels button[aria-pressed=true], .views button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  #start-test { padding: 8px 14px; font-size: .9rem; margin-left: auto; }
+  .level-title { grid-column: 1 / -1; font-size: 1.1rem; margin: 12px 0 0; }
+  .grid.list { display: block; }
+  .list .level-title { margin: 20px 0 8px; }
+  .row { display: grid; grid-template-columns: auto minmax(110px, 190px) 40px minmax(0, 1fr); gap: 12px; align-items: center;
+    padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .row .open { background: none; color: var(--text); padding: 4px 0; text-align: left; word-break: break-word; }
+  .row .open:hover { color: var(--accent); }
+  .row .badge { text-align: center; }
+  .row .def { color: var(--muted); font-size: .9rem; }
+  .row .card { grid-column: 1 / -1; width: 100%; max-width: 480px; }
+  @media (max-width: 560px) { .row .def { grid-column: 2 / -1; } .row { grid-template-columns: auto minmax(0, 1fr) 40px; } }
+  .learned { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: .9rem; cursor: pointer; }
+  .learned input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .test { max-width: 480px; margin: 20px auto 0; }
+  .test .actions { display: flex; gap: 8px; margin-top: 16px; }
+  .test .actions button { flex: 1; }
+  .test .secondary { background: var(--accent-soft); color: var(--accent); }
+  .test .result { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .reveal { margin-top: 12px; width: 100%; background: var(--accent-soft); color: var(--accent); }
   .hidden { display: none !important; }
   .login { max-width: 360px; margin: 18vh auto 0; display: grid; gap: 12px; }
@@ -81,28 +106,48 @@
       <h1>Word Cards <span id="count" class="count"></span></h1>
       <button id="logout" class="ghost" type="button">Lock</button>
     </header>
+    <div id="deck">
     <form id="add" class="add">
       <input id="word" type="text" placeholder="Type a word or phrase, e.g. “reluctant”" maxlength="80" autocomplete="off" autocapitalize="off" required>
       <button id="add-btn">Make card</button>
     </form>
     <div id="status" class="status"></div>
     <div class="toolbar">
+      <div id="views" class="views" role="group" aria-label="View">
+        <button type="button" data-view="cards">Cards</button>
+        <button type="button" data-view="list">List</button>
+      </div>
       <input id="filter" type="text" placeholder="Filter…">
+      <select id="learned-filter" aria-label="Learned or not">
+        <option value="all">All words</option>
+        <option value="no">Not learned</option>
+        <option value="yes">Learned</option>
+      </select>
+      <label><input id="group" type="checkbox"> Group by level</label>
       <label><input id="quiz" type="checkbox"> Quiz mode (hide details)</label>
+      <button id="start-test" type="button">Test</button>
     </div>
+    <div id="levels" class="levels" role="group" aria-label="CEFR level"></div>
     <div id="grid" class="grid"></div>
     <div id="empty" class="empty hidden">No cards yet. Add your first word above.</div>
+    </div>
+    <section id="test" class="test hidden" aria-live="polite"></section>
   </div>
 </main>
 
 <script>
 const LEVELS = ["rare", "uncommon", "moderate", "common", "very common"];
+const CEFR = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const TEST_SIZE = 10;
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
 };
 let token = store.get("wc-token");
 let cards = [];
+let level = "all";
+let view = store.get("wc-view") === "list" ? "list" : "cards";
+let test = null; // { ids, index, right: Set of ids } while a test is open
 const $ = (id) => document.getElementById(id);
 
 async function api(path, opts = {}) {
@@ -126,7 +171,7 @@ function showLogin(msg = "") {
 async function showApp() {
   $("login").classList.add("hidden"); $("app").classList.remove("hidden");
   cards = await api("/api/cards");
-  render();
+  closeTest();
   $("word").focus();
 }
 
@@ -218,9 +263,29 @@ async function draw(c) {
   }
 }
 
-function cardNode(c) {
-  const lvl = LEVELS.indexOf(c.frequency.level) + 1;
-  const back = el("div", { class: "back" },
+function learnedNode(c, label = "Learned") {
+  const box = el("input", { type: "checkbox", "aria-label": `Learned “${c.word}”` });
+  box.checked = c.learned;
+  box.addEventListener("change", async () => {
+    box.disabled = true;
+    try {
+      const { learned } = await api(`/api/cards/${c.id}`, { method: "PATCH", body: JSON.stringify({ learned: box.checked }) });
+      // Adding the same word again may have replaced the object in `cards`.
+      for (const x of [c, cards.find((x) => x.id === c.id)]) if (x) x.learned = learned;
+      // Redraw only if the card may have to leave the list, so that opened cards stay open.
+      if ($("learned-filter").value !== "all") render(); else renderCounts();
+    } catch (err) {
+      if (err.message !== "Unauthorized") setStatus(`Could not save “${c.word}”: ${err.message}`, true);
+    } finally {
+      box.checked = c.learned;
+      box.disabled = false;
+    }
+  });
+  return el("label", { class: "learned" }, box, label);
+}
+
+function detailsNode(c) {
+  return el("div", { class: "back" },
     el("h3", {}, "Meaning"), el("p", {}, c.definition),
     el("h3", {}, "Frequency"), el("p", {}, c.frequency.note),
     el("h3", {}, "Image"), el("p", {}, c.image.core), el("p", { class: "ctx" }, c.image.nuance),
@@ -229,7 +294,11 @@ function cardNode(c) {
     c.collocations?.length ? [el("h3", {}, "Collocations"), el("div", { class: "chips" }, c.collocations.map((x) => el("span", {}, x)))] : null,
     c.synonyms?.length ? [el("h3", {}, "Synonyms"), el("div", { class: "chips" }, c.synonyms.map((x) => el("span", {}, x)))] : null,
   );
-  const quiz = $("quiz").checked;
+}
+
+function cardNode(c, quiz = $("quiz").checked) {
+  const lvl = LEVELS.indexOf(c.frequency.level) + 1;
+  const back = detailsNode(c);
   // The picture gives the meaning away, so quiz mode hides it along with the details.
   const picture = pictureNode(c);
   if (quiz) { back.classList.add("hidden"); picture.classList.add("hidden"); }
@@ -246,16 +315,112 @@ function cardNode(c) {
     el("div", { class: "freq" },
       el("div", { class: "dots", title: c.frequency.level }, LEVELS.map((_, i) => el("span", { class: i < lvl ? "on" : "" }))),
       el("span", {}, c.frequency.level), el("span", { class: "badge" }, c.frequency.cefr)),
-    reveal, picture, back);
+    learnedNode(c), reveal, picture, back);
   return article;
 }
 
-function render() {
+function rowNode(c) {
+  const open = el("button", { class: "open", type: "button", "aria-expanded": "false", onclick: () => {
+    const card = row.querySelector(".card");
+    if (card) card.remove(); else row.append(cardNode(c, false));
+    open.setAttribute("aria-expanded", String(!card));
+  } }, c.word);
+  const row = el("div", { class: "row" }, learnedNode(c, ""), open,
+    el("span", { class: "badge" }, c.frequency.cefr),
+    el("span", { class: "def" }, $("quiz").checked ? "" : c.definition));
+  return row;
+}
+
+/** The cards that match every filter. Tests are drawn from these too. */
+function shownCards() {
   const q = $("filter").value.trim().toLowerCase();
-  const shown = cards.filter((c) => !q || c.word.toLowerCase().includes(q) || c.definition.toLowerCase().includes(q));
-  $("grid").replaceChildren(...shown.map(cardNode));
-  $("count").textContent = cards.length ? `(${cards.length})` : "";
-  $("empty").classList.toggle("hidden", cards.length > 0);
+  const learned = $("learned-filter").value;
+  return cards.filter((c) =>
+    (!q || c.word.toLowerCase().includes(q) || c.definition.toLowerCase().includes(q)) &&
+    (level === "all" || c.frequency.cefr === level) &&
+    (learned === "all" || c.learned === (learned === "yes")));
+}
+
+function renderCounts() {
+  $("count").textContent = cards.length ? `(${cards.filter((c) => c.learned).length} of ${cards.length} learned)` : "";
+}
+
+function render() {
+  renderCounts();
+  if (test) return; // the deck is drawn again when the test closes
+  const shown = shownCards();
+  const node = view === "list" ? rowNode : (c) => cardNode(c);
+  $("grid").classList.toggle("list", view === "list");
+  $("grid").replaceChildren(...($("group").checked
+    ? CEFR.flatMap((l) => {
+        const group = shown.filter((c) => c.frequency.cefr === l);
+        return group.length ? [el("h2", { class: "level-title" }, `${l} (${group.length})`), ...group.map(node)] : [];
+      })
+    : shown.map(node)));
+  $("levels").replaceChildren(...["all", ...CEFR].map((l) => {
+    const n = l === "all" ? cards.length : cards.filter((c) => c.frequency.cefr === l).length;
+    return el("button", { type: "button", "data-level": l, "aria-pressed": String(l === level),
+      onclick: () => { level = l; render(); $("levels").querySelector(`[data-level="${l}"]`).focus(); } }, `${l === "all" ? "All" : l} (${n})`);
+  }));
+  for (const b of $("views").children) b.setAttribute("aria-pressed", String(b.dataset.view === view));
+  $("start-test").disabled = !shown.length;
+  $("start-test").textContent = `Test (${Math.min(TEST_SIZE, shown.length)} random)`;
+  $("empty").textContent = cards.length ? "No cards match these filters." : "No cards yet. Add your first word above.";
+  $("empty").classList.toggle("hidden", shown.length > 0);
+}
+
+function startTest(ids) {
+  ids = [...ids];
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  test = { ids: ids.slice(0, TEST_SIZE), index: 0, right: new Set() };
+  setStatus("");
+  $("grid").replaceChildren(); // each picture may be on the page only once
+  $("deck").classList.add("hidden"); $("test").classList.remove("hidden");
+  renderTest();
+}
+
+function closeTest() {
+  test = null;
+  $("test").replaceChildren();
+  $("test").classList.add("hidden"); $("deck").classList.remove("hidden");
+  render();
+}
+
+function renderTest() {
+  const { ids, index, right } = test;
+  const byId = (id) => cards.find((c) => c.id === id);
+  const close = (label) => el("button", { class: "ghost", type: "button", onclick: closeTest }, label);
+  if (index === ids.length) {
+    const missed = ids.filter((id) => !right.has(id));
+    $("test").replaceChildren(
+      el("div", { class: "top" }, el("h2", {}, `${right.size} of ${ids.length} correct`)),
+      ...ids.map(byId).map((c) => el("div", { class: "result" }, `${right.has(c.id) ? "✓" : "✗"} ${c.word}`, learnedNode(c))),
+      el("div", { class: "actions" },
+        missed.length ? el("button", { type: "button", onclick: () => startTest(missed) }, `Retry ${missed.length} missed`) : null,
+        el("button", { class: "secondary", type: "button", onclick: closeTest }, "Back to cards")));
+    $("test").querySelector(".actions button").focus();
+    return;
+  }
+  const c = byId(ids[index]);
+  const answer = (ok) => { if (ok) right.add(c.id); test.index++; renderTest(); };
+  const actions = el("div", { class: "actions" });
+  const card = el("article", { class: "card" },
+    el("div", { class: "word" }, c.word),
+    el("div", { class: "meta" }, `${c.pronunciation} · ${c.part_of_speech}`), actions);
+  const show = el("button", { type: "button", onclick: () => {
+    actions.replaceChildren(
+      el("button", { class: "secondary", type: "button", onclick: () => answer(false) }, "Didn't know"),
+      el("button", { type: "button", onclick: () => answer(true) }, "Knew it"));
+    card.append(pictureNode(c), detailsNode(c));
+    actions.lastChild.focus();
+  } }, "Show answer");
+  actions.append(show);
+  $("test").replaceChildren(
+    el("div", { class: "toolbar" }, el("span", { class: "meta" }, `${index + 1} / ${ids.length}`), close("End test")), card);
+  show.focus();
 }
 
 async function remove(c) {
@@ -283,6 +448,8 @@ $("add").addEventListener("submit", async (e) => {
   try {
     const card = await api("/api/cards", { method: "POST", body: JSON.stringify({ word }) });
     cards = [card, ...cards.filter((c) => c.id !== card.id)];
+    // Do not let the filters hide the card that was just added.
+    if (!shownCards().includes(card)) { level = "all"; $("filter").value = ""; $("learned-filter").value = "all"; }
     render();
     $("word").value = "";
     setStatus(card.existing ? `“${card.word}” is already in your deck.` : `Added “${card.word}”.`);
@@ -296,6 +463,16 @@ $("add").addEventListener("submit", async (e) => {
 });
 
 $("filter").addEventListener("input", render);
+$("learned-filter").addEventListener("change", render);
+$("group").addEventListener("change", () => { store.set("wc-group", $("group").checked ? "1" : null); render(); });
+$("group").checked = store.get("wc-group") === "1";
+$("views").addEventListener("click", (e) => {
+  if (!e.target.dataset.view) return;
+  view = e.target.dataset.view;
+  store.set("wc-view", view);
+  render();
+});
+$("start-test").addEventListener("click", () => startTest(shownCards().map((c) => c.id)));
 $("quiz").addEventListener("change", () => { store.set("wc-quiz", $("quiz").checked ? "1" : null); render(); });
 $("quiz").checked = store.get("wc-quiz") === "1";
 
